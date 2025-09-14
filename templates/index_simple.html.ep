@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чат - Chatik</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .card {
+            border: none;
+            border-radius: 0.75rem;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            transition: transform 0.2s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .btn {
+            border-radius: 0.5rem;
+            font-weight: 500;
+        }
+        .form-control {
+            border-radius: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-chat-dots"></i> Chatik
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i> <span id="username">admin</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="#" id="adminLink" style="display: none;">
+                            <i class="bi bi-gear"></i> Админ-панель
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" onclick="logout()">
+                            <i class="bi bi-box-arrow-right"></i> Выйти
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container-fluid mt-4">
+        <div class="row h-100">
+            <!-- Список чатов -->
+            <div class="col-md-4 col-lg-3">
+                <div class="card h-100">
+                    <div class="card-header bg-primary text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="bi bi-chat-dots"></i> Чаты</h5>
+                            <button class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#newChatModal">
+                                <i class="bi bi-plus-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <!-- Поиск пользователей -->
+                        <div class="p-3 border-bottom">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" class="form-control" placeholder="Поиск пользователей..." id="userSearchInput">
+                            </div>
+                        </div>
+                        
+                        <!-- Список чатов -->
+                        <div id="conversationsList" class="list-group list-group-flush">
+                            <div class="text-center p-3">
+                                <div class="spinner-border text-primary" role="status">
+                                    <span class="visually-hidden">Загрузка...</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="emptyConversations" class="text-center text-muted p-4" style="display: none;">
+                            <i class="bi bi-chat-x display-4"></i>
+                            <h6>Чатов пока нет</h6>
+                            <p class="small">Начните новый чат!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Область чата -->
+            <div class="col-md-8 col-lg-9">
+                <div class="card h-100">
+                    <div id="noChatSelected" class="card-body d-flex align-items-center justify-content-center text-muted">
+                        <div class="text-center">
+                            <i class="bi bi-chat-dots display-1"></i>
+                            <h4>Выберите чат</h4>
+                            <p>Выберите чат из списка слева или создайте новый</p>
+                        </div>
+                    </div>
+                    
+                    <div id="chatArea" style="display: none;">
+                        <!-- Заголовок чата -->
+                        <div class="card-header bg-light border-bottom">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0" id="chatTitle">Название чата</h6>
+                                    <small class="text-muted" id="chatParticipants">Участники</small>
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="showChatInfo()">
+                                            <i class="bi bi-info-circle"></i> Информация о чате
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="addParticipants()">
+                                            <i class="bi bi-person-plus"></i> Добавить участников
+                                        </a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Сообщения -->
+                        <div class="card-body p-0" style="height: 400px; overflow-y: auto;" id="messagesContainer">
+                            <div id="messagesList" class="p-3">
+                                <!-- Сообщения будут загружены здесь -->
+                            </div>
+                        </div>
+                        
+                        <!-- Поле ввода сообщения -->
+                        <div class="card-footer">
+                            <form id="messageForm" class="d-flex">
+                                <input type="text" class="form-control me-2" placeholder="Введите сообщение..." id="messageInput" required>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-send"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно для создания нового чата -->
+    <div class="modal fade" id="newChatModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Новый чат</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="newChatForm">
+                        <div class="mb-3">
+                            <label for="chatName" class="form-label">Название чата (для группового чата)</label>
+                            <input type="text" class="form-control" id="chatName" placeholder="Оставьте пустым для личного чата">
+                        </div>
+                        <div class="mb-3">
+                            <label for="participantsSearch" class="form-label">Поиск участников</label>
+                            <input type="text" class="form-control" id="participantsSearch" placeholder="Введите имя пользователя...">
+                        </div>
+                        <div id="searchResults" class="mb-3" style="display: none;">
+                            <label class="form-label">Найденные пользователи:</label>
+                            <div id="searchResultsList" class="list-group">
+                                <!-- Результаты поиска будут здесь -->
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Участники чата:</label>
+                            <div id="selectedParticipants" class="list-group">
+                                <!-- Выбранные участники будут здесь -->
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="createChat()">
+                        <span id="createChatText">Создать чат</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для информации о чате -->
+    <div class="modal fade" id="chatInfoModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Информация о чате</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="chatInfoContent">
+                        <!-- Информация о чате будет здесь -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        let conversations = [];
+        let currentConversationId = null;
+        let selectedParticipants = [];
+        let pollingInterval = null;
+        let lastMessageId = 0;
+        
+        // Загрузка чатов
+        async function loadConversations() {
+            try {
+                const response = await fetch('/api/conversations');
+                if (response.ok) {
+                    conversations = await response.json();
+                    renderConversations();
+                } else {
+                    showError('Ошибка загрузки чатов');
+                }
+            } catch (error) {
+                showError('Ошибка соединения');
+            }
+        }
+        
+        // Отображение чатов
+        function renderConversations() {
+            const container = document.getElementById('conversationsList');
+            const emptyState = document.getElementById('emptyConversations');
+            
+            if (conversations.length === 0) {
+                container.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            
+            container.innerHTML = conversations.map(conv => `
+                <a href="#" class="list-group-item list-group-item-action ${conv.id === currentConversationId ? 'active' : ''}" 
+                   onclick="selectConversation(${conv.id})">
+                    <div class="d-flex w-100 justify-content-between">
+                        <h6 class="mb-1">${conv.name || (conv.type === 'private' ? 'Личный чат' : 'Групповой чат')}</h6>
+                        <small>${conv.last_message_time_formatted || conv.updated_at_formatted}</small>
+                    </div>
+                    <p class="mb-1 text-muted small">${conv.last_message || 'Нет сообщений'}</p>
+                    <small>${conv.last_message_sender_username ? 'От: ' + conv.last_message_sender_username : ''}</small>
+                </a>
+            `).join('');
+        }
+        
+        // Выбор чата
+        async function selectConversation(conversationId) {
+            currentConversationId = conversationId;
+            lastMessageId = 0;
+            
+            // Обновляем активный элемент в списке
+            document.querySelectorAll('#conversationsList .list-group-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.list-group-item').classList.add('active');
+            
+            // Показываем область чата
+            document.getElementById('noChatSelected').style.display = 'none';
+            document.getElementById('chatArea').style.display = 'block';
+            
+            // Загружаем информацию о чате
+            await loadChatInfo(conversationId);
+            
+            // Загружаем сообщения
+            await loadMessages(conversationId);
+            
+            // Запускаем поллинг
+            startPolling();
+        }
+        
+        // Загрузка информации о чате
+        async function loadChatInfo(conversationId) {
+            try {
+                const response = await fetch(`/api/conversations/${conversationId}`);
+                if (response.ok) {
+                    const chat = await response.json();
+                    document.getElementById('chatTitle').textContent = chat.name || 'Личный чат';
+                    document.getElementById('chatParticipants').textContent = 
+                        chat.participants.map(p => p.username).join(', ');
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки информации о чате:', error);
+            }
+        }
+        
+        // Загрузка сообщений
+        async function loadMessages(conversationId) {
+            try {
+                const response = await fetch(`/api/conversations/${conversationId}/messages`);
+                if (response.ok) {
+                    const messages = await response.json();
+                    renderMessages(messages);
+                    if (messages.length > 0) {
+                        lastMessageId = messages[messages.length - 1].id;
+                    }
+                    scrollToBottom();
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки сообщений:', error);
+            }
+        }
+        
+        // Отображение сообщений
+        function renderMessages(messages) {
+            const container = document.getElementById('messagesList');
+            
+            // Очищаем контейнер и добавляем новые сообщения
+            container.innerHTML = messages.map(message => `
+                <div class="mb-3 ${message.sender_id === currentUserId ? 'text-end' : 'text-start'}">
+                    <div class="d-inline-block p-2 rounded ${message.sender_id === currentUserId ? 'bg-primary text-white' : 'bg-light'}">
+                        <div class="small text-muted">${message.sender_username}</div>
+                        <div>${message.content}</div>
+                        <div class="small text-muted">${message.created_at_formatted}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Отправка сообщения
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const content = input.value.trim();
+            
+            if (!content || !currentConversationId) return;
+            
+            try {
+                const response = await fetch(`/api/conversations/${currentConversationId}/messages`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ content })
+                });
+                
+                if (response.ok) {
+                    input.value = '';
+                    // Обновляем сообщения
+                    await loadMessages(currentConversationId);
+                    // Обновляем список чатов
+                    await loadConversations();
+                } else {
+                    showError('Ошибка отправки сообщения');
+                }
+            } catch (error) {
+                showError('Ошибка соединения');
+            }
+        }
+        
+        // Поллинг новых сообщений
+        function startPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+            }
+            
+            pollingInterval = setInterval(async () => {
+                if (currentConversationId) {
+                    try {
+                        const response = await fetch(`/api/conversations/${currentConversationId}/messages/new?last_message_id=${lastMessageId}`);
+                        if (response.ok) {
+                            const newMessages = await response.json();
+                            if (newMessages.length > 0) {
+                                // Добавляем новые сообщения к существующим
+                                const container = document.getElementById('messagesList');
+                                const newMessagesHTML = newMessages.map(message => `
+                                    <div class="mb-3 ${message.sender_id === currentUserId ? 'text-end' : 'text-start'}">
+                                        <div class="d-inline-block p-2 rounded ${message.sender_id === currentUserId ? 'bg-primary text-white' : 'bg-light'}">
+                                            <div class="small text-muted">${message.sender_username}</div>
+                                            <div>${message.content}</div>
+                                            <div class="small text-muted">${message.created_at_formatted}</div>
+                                        </div>
+                                    </div>
+                                `).join('');
+                                container.innerHTML += newMessagesHTML;
+                                
+                                lastMessageId = newMessages[newMessages.length - 1].id;
+                                scrollToBottom();
+                                // Обновляем список чатов
+                                await loadConversations();
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Ошибка поллинга:', error);
+                    }
+                }
+            }, 2000); // Проверяем каждые 2 секунды
+        }
+        
+        // Прокрутка вниз
+        function scrollToBottom() {
+            const container = document.getElementById('messagesContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        // Поиск пользователей
+        async function searchUsers(query) {
+            if (query.length < 2) {
+                document.getElementById('searchResults').style.display = 'none';
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/users/search?q=${encodeURIComponent(query)}`);
+                if (response.ok) {
+                    const users = await response.json();
+                    renderSearchResults(users);
+                }
+            } catch (error) {
+                console.error('Ошибка поиска пользователей:', error);
+            }
+        }
+        
+        // Отображение результатов поиска
+        function renderSearchResults(users) {
+            const container = document.getElementById('searchResultsList');
+            const searchResults = document.getElementById('searchResults');
+            
+            if (users.length === 0) {
+                container.innerHTML = '<div class="list-group-item text-muted">Пользователи не найдены</div>';
+            } else {
+                container.innerHTML = users.map(user => `
+                    <div class="list-group-item list-group-item-action" onclick="addParticipant(${user.id}, '${user.username}')">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">${user.username}</h6>
+                            <small>${user.created_at_formatted}</small>
+                        </div>
+                        <p class="mb-1 text-muted small">${user.email || 'Нет email'}</p>
+                    </div>
+                `).join('');
+            }
+            
+            searchResults.style.display = 'block';
+        }
+        
+        // Добавление участника
+        function addParticipant(userId, username) {
+            if (!selectedParticipants.find(p => p.id === userId)) {
+                selectedParticipants.push({ id: userId, username: username });
+                renderSelectedParticipants();
+            }
+            document.getElementById('participantsSearch').value = '';
+            document.getElementById('searchResults').style.display = 'none';
+        }
+        
+        // Удаление участника
+        function removeParticipant(userId) {
+            selectedParticipants = selectedParticipants.filter(p => p.id !== userId);
+            renderSelectedParticipants();
+        }
+        
+        // Отображение выбранных участников
+        function renderSelectedParticipants() {
+            const container = document.getElementById('selectedParticipants');
+            
+            if (selectedParticipants.length === 0) {
+                container.innerHTML = '<div class="list-group-item text-muted">Участники не выбраны</div>';
+            } else {
+                container.innerHTML = selectedParticipants.map(participant => `
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>${participant.username}</span>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeParticipant(${participant.id})">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+        
+        // Создание чата
+        async function createChat() {
+            if (selectedParticipants.length === 0) {
+                showError('Выберите хотя бы одного участника');
+                return;
+            }
+            
+            const chatName = document.getElementById('chatName').value.trim();
+            const createBtn = document.querySelector('#newChatModal .btn-primary');
+            const createText = document.getElementById('createChatText');
+            
+            createBtn.disabled = true;
+            createText.textContent = 'Создание...';
+            
+            try {
+                const response = await fetch('/api/conversations', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: chatName || null,
+                        participants: selectedParticipants.map(p => p.id)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('newChatModal')).hide();
+                    // Очищаем форму
+                    document.getElementById('newChatForm').reset();
+                    selectedParticipants = [];
+                    renderSelectedParticipants();
+                    // Обновляем список чатов
+                    await loadConversations();
+                    // Выбираем новый чат
+                    selectConversation(data.id);
+                } else {
+                    showError(data.error || 'Ошибка создания чата');
+                }
+            } catch (error) {
+                showError('Ошибка соединения');
+            } finally {
+                createBtn.disabled = false;
+                createText.textContent = 'Создать чат';
+            }
+        }
+        
+        // Показ информации о чате
+        async function showChatInfo() {
+            if (!currentConversationId) return;
+            
+            try {
+                const response = await fetch(`/api/conversations/${currentConversationId}`);
+                if (response.ok) {
+                    const chat = await response.json();
+                    const content = document.getElementById('chatInfoContent');
+                    
+                    content.innerHTML = `
+                        <h6>Название: ${chat.name || 'Личный чат'}</h6>
+                        <h6>Тип: ${chat.type === 'private' ? 'Личный чат' : 'Групповой чат'}</h6>
+                        <h6>Создан: ${chat.created_at_formatted}</h6>
+                        <h6>Участники:</h6>
+                        <ul class="list-group">
+                            ${chat.participants.map(p => `
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>${p.username}</span>
+                                    <small class="text-muted">${p.joined_at_formatted}</small>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    `;
+                    
+                    const modal = new bootstrap.Modal(document.getElementById('chatInfoModal'));
+                    modal.show();
+                }
+            } catch (error) {
+                showError('Ошибка загрузки информации о чате');
+            }
+        }
+        
+        // Выход
+        async function logout() {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+                window.location.href = '/login';
+            } catch (error) {
+                console.error('Logout failed:', error);
+            }
+        }
+        
+        // Показ ошибки
+        function showError(message) {
+            alert(message);
+        }
+        
+        // Проверка прав администратора
+        async function checkAdminRights() {
+            try {
+                const response = await fetch('/api/auth/check');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        currentUserId = data.user.id;
+                        document.getElementById('username').textContent = data.user.username;
+                        if (data.user.username === 'admin') {
+                            document.getElementById('adminLink').style.display = 'block';
+                            document.getElementById('adminLink').href = '/admin';
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Ошибка проверки прав:', error);
+            }
+        }
+
+        // Обработчики событий
+        document.getElementById('messageForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            sendMessage();
+        });
+        
+        document.getElementById('participantsSearch').addEventListener('input', function(e) {
+            searchUsers(e.target.value);
+        });
+        
+        document.getElementById('userSearchInput').addEventListener('input', function(e) {
+            // Поиск в списке чатов (можно реализовать позже)
+        });
+
+        // Загрузка при старте
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAdminRights();
+            loadConversations();
+        });
+    </script>
+</body>
+</html>
